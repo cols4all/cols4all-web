@@ -9,6 +9,7 @@ import { setupHCL, hclDefaults } from "./tabs/hcl.js";
 import { setupNaming, namingDefaults } from "./tabs/naming.js";
 import { setupCVD, cvdDefaults } from "./tabs/cvd.js";
 import { setupInfo } from "./info.js";
+import { setupIndicators, openGuide, statusOf, statusPill } from "./indicators.js";
 
 const $ = sel => document.querySelector(sel);
 const $$ = sel => [...document.querySelectorAll(sel)];
@@ -522,6 +523,7 @@ const cvdTab = setupCVD({ state: cvdState, getSelection: () => sel, isDark: () =
 
 const TAB_MODULES = { app: appTab, contrast: contrastTab, blues: bluesTab, hcl: hclTab, naming: namingTab, cvd: cvdTab };
 setupInfo();
+setupIndicators(meta, type12);
 
 function renderTab() {
 	TAB_MODULES[tab]?.render();
@@ -655,10 +657,19 @@ function setColtemp(t) {
 $("#coltemp").addEventListener("change", e => { state.coltemp = e.target.value; setColtemp(state.coltemp); render(); });
 $("#cvd").addEventListener("change", e => { state.cvd = e.target.value; render(); });
 
-$$(".info-btn").forEach(btn => btn.addEventListener("click", () => {
-	const box = document.getElementById(btn.dataset.info);
-	box.hidden = !box.hidden;
-}));
+$$(".info-btn[data-info]").forEach(btn => {
+	btn.setAttribute("aria-expanded", "false");
+	btn.setAttribute("aria-controls", btn.dataset.info);
+	btn.addEventListener("click", () => {
+		const box = document.getElementById(btn.dataset.info);
+		box.hidden = !box.hidden;
+		btn.setAttribute("aria-expanded", String(!box.hidden));
+	});
+});
+// buttons that open a dialog (e.g. about the display temperature)
+$$("[data-dialog]").forEach(btn => btn.addEventListener("click", () => $("#" + btn.dataset.dialog).showModal()));
+// close dialogs by clicking on the backdrop
+$$("dialog").forEach(d => d.addEventListener("click", e => { if (e.target === d) d.close(); }));
 
 let seriesTimer;
 function seriesChanged() {
@@ -707,7 +718,7 @@ async function copyText(r, what) {
 		case "r": txt = "c(" + cols.map(c => `"${c}"`).join(", ") + ")"; break;
 		default: {
 			const refs = await loadJSON("refs");
-			txt = refs[r.f]?.[a.dataset.copy] || "";
+			txt = refs[r.f]?.[what] || "";
 		}
 	}
 	try {
@@ -766,7 +777,7 @@ function showDetail(i) {
 			<button type="button" data-custom="edit">Edit</button>
 			<button type="button" data-custom="remove">Remove</button>
 		</div>` : ""}
-		${items.length ? `<h4>Scores</h4><ul class="pd-scores">${items.join("")}</ul>` : ""}`;
+		${items.length ? `<h4>Scores</h4><p class="hint">Most scores are experimental: not (yet) empirically validated. <button type="button" class="link-btn" data-guide-pd>About the scores</button></p><ul class="pd-scores">${items.join("")}</ul>` : ""}`;
 	const dlg = $("#pal-dialog");
 	dlg.dataset.i = i;
 	dlg.showModal();
@@ -783,7 +794,7 @@ function detailScores(r, type) {
 		if (!ic) continue;
 		const label = (meta.labels[q] || q).replace(/&nbsp;/g, " ");
 		out.push(`<li><span class="pd-icon"><span style="${escHTML(ic.css || "")}">${ic.html}</span></span>` +
-			`<span><b>${escHTML(label)}</b>${ic.tooltip ? ": " + escHTML(ic.tooltip) : ""}</span></li>`);
+			`<span><b>${escHTML(label)}</b> ${statusPill(statusOf(meta, q, type))}<br>${ic.tooltip ? escHTML(ic.tooltip) : ""}</span></li>`);
 	}
 	return out;
 }
@@ -792,6 +803,7 @@ $("#pal-dialog").addEventListener("click", e => {
 	const dlg = $("#pal-dialog");
 	if (e.target === dlg) { dlg.close(); return; } // click on the backdrop
 	const r = current?.[+dlg.dataset.i];
+	if (e.target.closest("[data-guide-pd]")) { dlg.close(); openGuide(meta, type12()); return; }
 	const sw = e.target.closest("button[data-hex]");
 	if (sw) {
 		navigator.clipboard.writeText(sw.dataset.hex).then(() => toast(`Copied ${sw.dataset.hex}`), () => toast("Could not copy to clipboard"));

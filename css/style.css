@@ -1,24 +1,33 @@
 :root {
+	/* Text colors (--fg, --muted, --accent, --link, --error) have a contrast
+	   ratio of at least 7:1 (WCAG AAA) with --bg and --panel, in every theme
+	   (also the display temperature themes below). Check new values with a
+	   contrast checker. */
 	--bg: #ffffff;
 	--fg: #222222;
-	--muted: #888888;
+	--muted: #535353;
 	--line: #dddddd;
 	--panel: #f5f5f5;
-	--accent: #337ab7;
-	--link: #a1a1a1;
+	--accent: #245682;
+	--link: #535353;
+	--error: #982d22;
 }
 
 body.dark {
 	--bg: #000000;
 	--fg: #bbbbbb;
-	--muted: #777777;
+	--muted: #9a9a9a;
 	--line: #333333;
 	--panel: #090909;
 	--accent: #88b5dd;
-	--link: #777777;
+	--link: #9a9a9a;
+	--error: #ff8a80;
 }
 
 * { box-sizing: border-box; }
+
+a { color: var(--accent); }
+::placeholder { color: var(--muted); opacity: 1; }
 
 html, body {
 	margin: 0;
@@ -294,20 +303,27 @@ table.simple.small td { text-align: left; }
 	margin: 4px 0 8px;
 	max-width: 340px;
 }
+.info-box.wide { max-width: 680px; }
+.info-box p { margin: 0 0 8px; }
+.info-box p:last-child { margin-bottom: 0; }
+.info-box .refs, .text-dialog .refs { font-size: 11px; }
+.text-dialog { width: min(680px, 95vw); }
+.text-dialog h3 { margin: 4px 0 8px; }
+.text-dialog h4 { margin: 16px 0 4px; font-size: 13px; }
 
 /* ---------- display color temperature ----------
    The backgrounds are also the perceived white used for the palette colors:
    keep them in sync with COLTEMP_WHITE in js/colorops.js (and .coltemp_white in cols4all) */
 
-body.temp-4000 { --bg: #f4f1ea; --fg: #2b2b2b; --panel: #ede7dc; --line: #cfc6b8; }
-body.temp-2700 { --bg: #f3e6d3; --fg: #3a2e1f; --panel: #ead8bf; --line: #c9b090; }
-body.temp-2200 { --bg: #ecd6b3; --fg: #3b2a14; --panel: #e2c39a; --line: #b9976c; }
+body.temp-4000 { --bg: #f4f1ea; --fg: #2b2b2b; --panel: #ede7dc; --line: #cfc6b8; --muted: #4b4b4b; --link: #4b4b4b; --accent: #214e76; --error: #8b291f; }
+body.temp-2700 { --bg: #f3e6d3; --fg: #3a2e1f; --panel: #ead8bf; --line: #c9b090; --muted: #434343; --link: #434343; --accent: #1d466a; --error: #7c251c; }
+body.temp-2200 { --bg: #ecd6b3; --fg: #3b2a14; --panel: #e2c39a; --line: #b9976c; --muted: #373737; --link: #373737; --accent: #183a58; --error: #671f17; }
 body.temp-4000 .logo { filter: sepia(25%) saturate(110%) hue-rotate(-5deg); }
 body.temp-2700 .logo { filter: sepia(40%) saturate(120%) hue-rotate(-8deg); }
 body.temp-2200 .logo { filter: sepia(60%) saturate(130%) hue-rotate(-12deg); }
 
 /* dark mode wins over the color temperature themes (as in c4a_gui) */
-body.dark { --bg: #000000; --fg: #bbbbbb; --muted: #777777; --line: #333333; --panel: #090909; --accent: #88b5dd; --link: #777777; }
+body.dark { --bg: #000000; --fg: #bbbbbb; --muted: #9a9a9a; --line: #333333; --panel: #090909; --accent: #88b5dd; --link: #9a9a9a; --error: #ff8a80; }
 
 /* ---------- analysis tabs ---------- */
 
@@ -545,8 +561,7 @@ button.pd-sw:focus-visible { outline: 2px solid var(--accent); outline-offset: 2
 .cp-strip.grid { display: grid; width: 48px; height: auto; gap: 1px; }
 .cp-strip.grid span { aspect-ratio: 1; }
 .cp-msg { margin: 4px 0 0; min-height: 1.2em; }
-.cp-msg.error { color: #c0392b; }
-body.dark .cp-msg.error { color: #ff8a80; }
+.cp-msg.error { color: var(--error); }
 .cp-actions { display: flex; justify-content: space-between; align-items: center; margin: 4px 0 8px; }
 button.primary { background: var(--accent) !important; color: var(--bg) !important; border-color: var(--accent) !important; font-weight: 700; }
 button.primary:disabled { opacity: .45; cursor: default; }
@@ -563,3 +578,83 @@ button.primary:disabled { opacity: .45; cursor: default; }
 	#cp-colors, #cp-name { font-size: 16px; }
 	.custom-dialog { width: 100vw; max-width: 100vw; max-height: 92vh; margin: auto 0 0; border-radius: 10px 10px 0 0; }
 }
+
+/* ---------- score explanations (js/indicators.js) ---------- */
+
+/* table headings: buttons that explain the score */
+.c4a-table th .hbtn {
+	all: unset;
+	cursor: help;
+	font-weight: inherit;
+	text-decoration: underline dotted;
+	text-underline-offset: 3px;
+	text-decoration-color: var(--muted);
+	border-radius: 2px;
+}
+.c4a-table th .hbtn:hover, .c4a-table th .hbtn[aria-expanded="true"] { color: var(--accent); text-decoration-color: currentColor; }
+.c4a-table th .hbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.hpop {
+	position: fixed;
+	z-index: 20;
+	width: min(340px, calc(100vw - 16px));
+	background: var(--bg);
+	color: var(--fg);
+	border: 1px solid var(--line);
+	border-left: 3px solid var(--accent);
+	border-radius: 6px;
+	box-shadow: 0 4px 16px rgba(0, 0, 0, .18);
+	padding: 8px 12px 10px;
+	font-size: 12px;
+	line-height: 1.45;
+}
+.hpop p { margin: 6px 0; }
+.hpop-head { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.hpop-status { color: var(--muted); font-size: 11px; }
+
+/* status labels: the text is --fg (AAA); the colored dot is decoration only */
+.status-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 4px;
+	font-size: 11px;
+	font-weight: 400;
+	line-height: 1.5;
+	padding: 0 7px;
+	border: 1px solid var(--line);
+	border-radius: 9px;
+	color: var(--fg);
+	background: var(--bg);
+	white-space: nowrap;
+	vertical-align: 1px;
+}
+.status-pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--dot); }
+.status-pill[data-status="descriptive"] { --dot: #7f7f7f; }
+.status-pill[data-status="standard"] { --dot: #1b9e77; }
+.status-pill[data-status="model"] { --dot: #3a78c2; }
+.status-pill[data-status="experimental"] { --dot: #e08a00; }
+
+.validity-note {
+	margin: 0 0 10px;
+	padding: 6px 10px;
+	max-width: 900px;
+	background: var(--panel);
+	border-left: 3px solid #e08a00;
+	border-radius: 4px;
+	line-height: 1.5;
+}
+
+.status-legend { list-style: none; padding: 0; margin: 8px 0 12px; }
+.status-legend li { display: grid; grid-template-columns: 9.5em 1fr; gap: 8px; align-items: baseline; margin-bottom: 6px; line-height: 1.45; max-width: 680px; }
+.status-legend .status-pill { justify-self: start; }
+
+.guide-dialog { width: min(720px, 95vw); }
+.guide-dialog h3 { margin: 4px 0 8px; }
+.guide-dialog h4 { margin: 18px 0 4px; font-size: 13px; }
+.guide-dialog p { margin: 4px 0 8px; }
+.guide-col { margin: 6px 0 10px; }
+.guide-col.sub { padding-left: 14px; border-left: 2px solid var(--line); }
+.guide-col .muted { color: var(--muted); font-weight: 400; }
+.guide-dialog .refs { font-size: 11px; }
+
+.pd-scores .status-pill { margin-left: 2px; }

@@ -181,14 +181,21 @@ export function iconFor(meta, type, v, value) {
 
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
+// Score headings are buttons that explain the score (see js/indicators.js)
+const headButton = (key, inner) =>
+	`<button type="button" class="hbtn" data-info="${esc(key)}" aria-expanded="false" aria-controls="hpop">${inner}</button>`;
+
 function headerCell(meta, key, fallback, cls = "") {
 	const c = cls ? ` class="${cls}"` : "";
-	const dq = cls === "sc" ? ` data-q="${key}"` : "";
+	const isScore = cls === "sc";
+	const dq = isScore ? ` data-q="${key}"` : "";
 	const h = meta.headers[key];
-	if (!h) return `<th${c}${dq}>${fallback ?? ""}</th>`;
+	if (!h) return `<th${c}${dq}>${isScore ? headButton(key, fallback ?? key) : fallback ?? ""}</th>`;
 	const style = h.css ? ` style="${esc(h.css)}"` : "";
+	const html = h.html.replace(/\n/g, "<br>");
+	if (isScore) return `<th${c}${dq}${style}>${headButton(key, html)}</th>`;
 	const title = h.tooltip ? ` title="${esc(h.tooltip)}"` : "";
-	return `<th${c}${dq}${title}${style}>${h.html.replace(/\n/g, "<br>")}</th>`;
+	return `<th${c}${dq}${title}${style}>${html}</th>`;
 }
 
 // Group header spans above the score columns (see plot_table())
@@ -241,7 +248,7 @@ export function renderTable(p, s, meta) {
 	for (const sp of spans) {
 		const first = sp.first + scoreStart, n = sp.last - sp.first + 1;
 		if (first > pos) g += `<th colspan="${first - pos}" class="blank"></th>`;
-		g += `<th colspan="${n}" class="group">${sp.label}</th>`;
+		g += `<th colspan="${n}" class="group">${headButton("g:" + sp.label, sp.label)}</th>`;
 		pos = first + n;
 	}
 	const totalCols = allCols.length + columns + (s.na ? 2 : 0) + 4;
@@ -297,5 +304,5 @@ export function renderTable(p, s, meta) {
 		}
 	});
 
-	return `<table class="c4a-table"><thead>${g}${h}</thead><tbody>${b}</tbody></table>`;
+	return `<table class="c4a-table" data-type="${type}"><thead>${g}${h}</thead><tbody>${b}</tbody></table>`;
 }

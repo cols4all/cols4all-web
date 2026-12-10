@@ -124,13 +124,8 @@
 				<div class="col">
 					<fieldset>
 						<legend>Display temperature (approx.)
-							<button type="button" class="info-btn" data-info="coltemp-info" aria-label="About this simulation" title="About this simulation">&#128214;</button>
+							<button type="button" class="info-btn" data-dialog="coltemp-dialog" aria-label="About this simulation" title="About this simulation">&#128214;</button>
 						</legend>
-						<p id="coltemp-info" class="info-box" hidden>Does your palette still work in warm light?
-							Warm light contains less blue, so under lamp or candle light colors are harder to tell apart than in daylight,
-							especially blues and light yellows. Pick a warmer setting and check which colors start to look alike.<br><br>
-							<i>This is an approximation that takes into account that your eyes partly adjust to warm light.
-							Details: <code>?c4a_table</code> in the R package.</i></p>
 						<div id="coltemp" class="radios">
 							<label><input type="radio" name="coltemp" value="6500" checked> 6500 K (standard)</label>
 							<label><input type="radio" name="coltemp" value="4000"> 4000 K</label>
@@ -173,8 +168,14 @@
 				<span id="result-count" class="result-count" aria-live="polite"></span>
 				<button type="button" id="reset-filters" hidden>Reset filters</button>
 				<button type="button" id="add-custom" class="add-custom">＋ Test your own palette</button>
-				<span class="hint"><span class="long">Click a palette for details and analysis</span><span class="short">Tap a palette for details</span></span>
+				<span class="hint"><span class="long">Click a palette for details and analysis, or a column heading for what it means</span><span class="short">Tap a palette for details</span></span>
 			</div>
+
+			<p class="validity-note">
+				<b>Note:</b> most scores are <span data-status-pill="experimental"></span>: heuristics based on design guidelines and literature
+				that have not (yet) been empirically validated. Use them as a guide, not as proof.
+				<button type="button" class="link-btn" data-guide>About the scores</button>
+			</p>
 
 			<div id="table-wrap"></div>
 		</section>
@@ -190,7 +191,7 @@
 			<div class="cvd-grid cvd-head">
 				<div><h4>Hue lines <button type="button" class="ani-btn" data-ani="hue_lines" aria-label="Explanation"></button></h4></div>
 				<div>
-					<h4>Separability <button type="button" class="ani-btn" data-ani="simi" aria-label="Explanation"></button>
+					<h4>Separability <span data-status-pill="model"></span> <button type="button" class="ani-btn" data-ani="simi" aria-label="Explanation"></button>
 						<button type="button" class="info-btn" data-info="szafir-info" aria-label="Reference" title="Reference">&#128214;</button>
 					</h4>
 					<p id="szafir-info" class="info-box" hidden>The percentages are the expected share of people that can tell two lines or points of the chosen size apart,
@@ -234,7 +235,24 @@
 			</div>
 			<div class="hcl-row">
 				<div class="hcl-controls">
-					<h4>HCL space</h4>
+					<h4>HCL space <button type="button" class="info-btn" data-info="hcl-info" aria-label="Background and references" title="Background and references">&#128214;</button></h4>
+					<div id="hcl-info" class="info-box wide" hidden>
+						<p>HCL (Hue, Chroma, Luminance) is a perceptually based color space: the polar form of CIELUV.
+							<i>Hue</i> is the type of color (0-360°: red, yellow, green, blue, ...); <i>chroma</i> is its colorfulness (0 = gray);
+							<i>luminance</i> is its lightness (0 = black, 100 = white). Unlike RGB or HSV, equal steps in HCL correspond roughly to equal perceived steps,
+							which makes it suitable to construct and analyze palettes.</p>
+						<p>Vivid (high chroma) colors stand out, which is useful for small objects, but large areas of vivid colors may cause visual fatigue;
+							therefore pastel colors are recommended for space-filling visualizations such as maps (Cakir et al., 1980; Ware, 2021).
+							Single-hue sequential palettes are generally recommended for quantitative data; rainbow palettes are easier to tell apart,
+							but can suggest boundaries that are not in the data (Ware, 2021).</p>
+						<p class="refs">Zeileis, A., Hornik, K. and Murrell, P. (2009). Escaping RGBland: Selecting colors for statistical graphics.
+							<i>Computational Statistics &amp; Data Analysis</i>, 53(9), 3259-3270. <a href="https://doi.org/10.1016/j.csda.2008.11.033" target="_blank" rel="noopener">doi:10.1016/j.csda.2008.11.033</a><br>
+							Zeileis, A. et al. (2020). colorspace: A toolbox for manipulating and assessing colors and palettes.
+							<i>Journal of Statistical Software</i>, 96(1), 1-49. <a href="https://doi.org/10.18637/jss.v096.i01" target="_blank" rel="noopener">doi:10.18637/jss.v096.i01</a><br>
+							Ihaka, R. (2003). Colour for presentation graphics. <i>Proceedings of the 3rd International Workshop on Distributed Statistical Computing</i>, Vienna.<br>
+							Cakir, A., Hart, D.J. and Stewart, T.F.M. (1980). Visual fatigue and VDTs. <i>Human Factors</i>, 22(4), 513-526.<br>
+							Ware, C. (2021). <i>Information Visualization: Perception for Design</i> (4th ed.). Morgan Kaufmann.</p>
+					</div>
 					<img src="img/hcl_spacex1.png" srcset="img/hcl_spacex1.png 1x, img/hcl_spacex2.png 2x" alt="Hue, chroma and luminance explained" class="hcl-img">
 					<div class="field">
 						<div class="label">Hue <output id="hcl-H-out"></output></div>
@@ -271,7 +289,19 @@
 					<div class="plot-box" id="hcl-cl"></div>
 				</div>
 				<div>
-					<h4>Fairness <button type="button" class="ani-btn" data-ani="fair" aria-label="Explanation"></button></h4>
+					<h4>Fairness <span data-status-pill="experimental"></span> <button type="button" class="ani-btn" data-ani="fair" aria-label="Explanation"></button>
+						<button type="button" class="info-btn" data-info="fair-info" aria-label="Background and references" title="Background and references">&#128214;</button></h4>
+					<div id="fair-info" class="info-box wide" hidden>
+						<p>Fairness: do all colors stand out about equally, so that no category dominates the visualization?
+							A color stands out more when it is more vivid, or when it differs more in lightness from the background.
+							Therefore the fairness score is based on the chroma range and (for categorical palettes) the luminance range of the palette colors:
+							both are transformed with a logistic function, normalized and multiplied, giving a score from 0 to 100 (fairest).
+							A palette is called fair with a score of at least 75, and unfair below 25.</p>
+						<p>There are no established thresholds for fairness: the function and its parameters were chosen by the cols4all authors,
+							and have not (yet) been validated with users.</p>
+						<p class="refs">Tennekes, M. and Puts, M.J.H. (2023). cols4all: a color palette analysis tool. <i>EuroVis 2023 (Short Papers)</i>.
+							<a href="https://doi.org/10.2312/evs.20231040" target="_blank" rel="noopener">doi:10.2312/evs.20231040</a></p>
+					</div>
 					<div class="plot-box" id="hcl-fair"></div>
 				</div>
 			</div>
@@ -282,7 +312,23 @@
 				<label class="label" for="naming-pal">Palette</label>
 				<select id="naming-pal" class="pal-select"></select>
 			</div>
-			<h4>Naming table (in development) <button type="button" class="ani-btn" data-ani="naming" aria-label="Explanation"></button></h4>
+			<h4>Naming table <span data-status-pill="experimental"></span> <button type="button" class="ani-btn" data-ani="naming" aria-label="Explanation"></button>
+				<button type="button" class="info-btn" data-info="naming-info" aria-label="Background and references" title="Background and references">&#128214;</button></h4>
+			<div id="naming-info" class="info-box wide" hidden>
+				<p>Colors that are easy to name are easier to remember and to refer to ("the red line"), which helps to read a chart.
+					Color nameability has been shown to predict how accurately people read spatial visualizations (Reda et al., 2021).</p>
+				<p>The palette colors are matched with the 11 basic color names of Boynton (1989): green, blue, purple, pink, yellow, brown, orange, red, white, gray and black.
+					For each name, a probability distribution of the colors that people call by that name was fitted on color annotations of Dutch-speaking participants.
+					The <i>clarity level</i> determines how distinct a match should be before it counts.
+					A palette is called easy to name if each color gets its own name and no two colors share a name.</p>
+				<p>Color naming differs between languages and cultures, even between neighboring countries (Kim et al., 2019),
+					so the results may not hold for every audience. The method is still being developed.</p>
+				<p class="refs">Boynton, R.M. (1989). Eleven colors that are almost never confused. <i>Human Vision, Visual Processing, and Digital Display</i>, Proc. SPIE 1077, 322-332.<br>
+					Reda, K., Salvi, A.A., Gray, J. and Papka, M.E. (2021). Color nameability predicts inference accuracy in spatial visualizations.
+					<i>Computer Graphics Forum</i>, 40(3).<br>
+					Kim, Y., Thayer, K., Gorsky, G.S. and Heer, J. (2019). Color names across languages: Salient colors and term translation in multilingual color naming models.
+					<i>EuroVis 2019 (Short Papers)</i>. <a href="https://doi.org/10.2312/evs.20191166" target="_blank" rel="noopener">doi:10.2312/evs.20191166</a></p>
+			</div>
 			<div class="plot-box wide" id="naming-plot"></div>
 			<div class="field pal-field">
 				<label class="label" for="naming-a">Clarity level <output id="naming-a-out">8</output></label>
@@ -297,7 +343,20 @@
 			</div>
 			<div class="plot-row">
 				<div>
-					<h4>Chromostereopsis <button type="button" class="ani-btn" data-ani="blues" aria-label="Explanation"></button></h4>
+					<h4>Chromostereopsis <button type="button" class="ani-btn" data-ani="blues" aria-label="Explanation"></button>
+						<button type="button" class="info-btn" data-info="blues-info" aria-label="Background and references" title="Background and references">&#128214;</button></h4>
+					<div id="blues-info" class="info-box wide" hidden>
+						<p><i>Chromostereopsis</i> is a visual illusion in which colors seem to lie at different depths: typically red seems to come forward and blue to recede,
+							or the other way around. It is strongest for saturated red and blue, on a dark background. It was already described by Brewster (1844)
+							and is mainly attributed to the eye's chromatic aberration: light of different wavelengths is refracted differently by the lens.</p>
+						<p>In a chart or map the illusion is distracting, and may make one category seem more important than another.
+							The 3D Blues score is a rule of thumb: a palette is flagged when it contains a color whose blue component is at least 3 times its red and green components.
+							This threshold has not been validated.</p>
+						<p class="refs">Brewster, D. (1844). On the optical illusion of the conversion of a plane into a concave surface and vice versa.
+							<i>Transactions of the Royal Society of Edinburgh</i>, 15, 39-51.<br>
+							Bach, M. Visual phenomena &amp; optical illusions: Chromostereopsis.
+							<a href="https://michaelbach.de/ot/col-chromostereopsis/" target="_blank" rel="noopener">michaelbach.de/ot/col-chromostereopsis</a></p>
+					</div>
 					<canvas id="blues-rings" class="plot-canvas rings"></canvas>
 					<p><a href="https://michaelbach.de/ot/col-chromostereopsis/" target="_blank" rel="noopener"><i>Visual illusion by Michael Bach</i></a></p>
 					<label class="check"><input type="checkbox" id="blues-orig"> Use optical illusion's original colors</label>
@@ -327,7 +386,18 @@
 
 			<div class="two-col">
 				<div>
-					<h4 id="cr-title">Contrast ratios with white (background)</h4>
+					<h4><span id="cr-title">Contrast ratios with white (background)</span> <button type="button" class="info-btn" data-info="cr-info" aria-label="Background and references" title="Background and references">&#128214;</button></h4>
+					<div id="cr-info" class="info-box wide" hidden>
+						<p>The contrast ratio of the Web Content Accessibility Guidelines (WCAG 2) compares the relative luminance <i>L</i> of two colors:
+							(<i>L</i><sub>1</sub> + 0.05) / (<i>L</i><sub>2</sub> + 0.05), with <i>L</i><sub>1</sub> the lighter color.
+							It ranges from 1 (no contrast) to 21 (black on white).</p>
+						<p>WCAG requires at least 3 for graphical objects and large text (e.g. lines, symbols and map features that are needed to understand the chart),
+							4.5 for normal text (level AA), and 7 for normal text at the highest level (AAA).</p>
+						<p>The contrast ratio is the common standard, but it is a simple model of perceived contrast: for instance, it ignores the size of the objects
+							and is known to be inaccurate for some color pairs, in particular on dark backgrounds. Alternatives are being studied for future versions of WCAG.</p>
+						<p class="refs">W3C (2023). Web Content Accessibility Guidelines (WCAG) 2.2.
+							<a href="https://www.w3.org/TR/WCAG22/" target="_blank" rel="noopener">w3.org/TR/WCAG22</a>, success criteria 1.4.3, 1.4.6 and 1.4.11.</p>
+					</div>
 					<div class="plot-box" id="cr-plot"></div>
 				</div>
 				<div>
@@ -340,7 +410,19 @@
 
 			<div class="two-col">
 				<div>
-					<h4>Contrast ratios between colors <button type="button" class="ani-btn" data-ani="cr" aria-label="Explanation"></button></h4>
+					<h4>Contrast ratios between colors <button type="button" class="ani-btn" data-ani="cr" aria-label="Explanation"></button>
+						<button type="button" class="info-btn" data-info="equi-info" aria-label="Background and references" title="Background and references">&#128214;</button></h4>
+					<div id="equi-info" class="info-box wide" hidden>
+						<p>Colors with (almost) the same luminance are called <i>equiluminant</i>. Even when their hues differ strongly, the border between them is hard to see:
+							our perception of shape, depth and motion relies mainly on luminance differences, not on color differences (Livingstone and Hubel, 1987).
+							Equiluminant colors may also seem to shimmer or vibrate (see the optical illusion art below).</p>
+						<p>cols4all flags a palette when two of its colors have a contrast ratio below 1.2. Then border lines between areas are recommended.
+							The threshold was chosen by the cols4all authors.</p>
+						<p class="refs">Livingstone, M.S. and Hubel, D.H. (1987). Psychophysical evidence for separate channels for the perception of form, color, movement, and depth.
+							<i>Journal of Neuroscience</i>, 7(11), 3416-3468. <a href="https://doi.org/10.1523/JNEUROSCI.07-11-03416.1987" target="_blank" rel="noopener">doi:10.1523/JNEUROSCI.07-11-03416.1987</a><br>
+							Bach, M. Visual phenomena &amp; optical illusions.
+							<a href="https://michaelbach.de/ot/" target="_blank" rel="noopener">michaelbach.de/ot</a></p>
+					</div>
 					<p class="hint">Click on a color (row or column) or on a cell to select a pair of colors.</p>
 					<div class="plot-box clickable" id="cr-matrix"></div>
 				</div>
@@ -553,6 +635,35 @@
 	</div>
 </dialog>
 
+<dialog id="guide-dialog" class="guide-dialog" aria-labelledby="guide-title">
+	<form method="dialog"><button class="close" aria-label="Close">×</button></form>
+	<h3 id="guide-title">About the scores</h3>
+	<div id="guide-body"></div>
+</dialog>
+
+<dialog id="coltemp-dialog" class="text-dialog" aria-labelledby="coltemp-title">
+	<form method="dialog"><button class="close" aria-label="Close">×</button></form>
+	<h3 id="coltemp-title">Display temperature</h3>
+	<p>Does your palette still work in warm light? Many screens can be set to a warmer white, for instance in night mode,
+		and printed or projected graphics are often seen under lamp light. Warm light contains less blue,
+		so colors are harder to tell apart than in daylight, especially blues and light yellows.
+		Pick a warmer setting and check which colors start to look alike.</p>
+	<h4>How it is simulated</h4>
+	<p>The color temperature of a display is expressed in kelvin (K): 6500 K is the standard white of screens (daylight),
+		lower values are warmer (more yellow and orange). A display at 2200 K physically emits much warmer light than we perceive,
+		because our eyes partly adjust to the new white (<i>chromatic adaptation</i>).</p>
+	<p>To approximate what we perceive, white is mapped to a fixed, slightly warm white per temperature
+		(the page background of this website: #F4F1EA for 4000 K, #F3E6D3 for 2700 K and #ECD6B3 for 2200 K).
+		All other colors are transformed accordingly, with a von Kries chromatic adaptation transform in Bradford cone space,
+		a standard method in color science. The page itself also turns warmer, so that the palette colors are seen against the matching white.</p>
+	<h4>Limitations</h4>
+	<p>This is an approximation. How much we adapt to warm light depends on the viewing conditions (e.g. other light in the room) and on time,
+		and differs between people. The simulation shows the direction and the rough size of the effect, not exactly what you will see.
+		It has not been validated with users, so it is <span data-status-pill="experimental"></span>.</p>
+	<h4>References</h4>
+	<p class="refs">Fairchild, M.D. (2013). <i>Color Appearance Models</i> (3rd ed.). Wiley. Chapter on chromatic adaptation models.</p>
+</dialog>
+
 <dialog id="about-dialog">
 	<form method="dialog"><button class="close" aria-label="Close">×</button></form>
 	<h3>cols4all: colors for all</h3>
@@ -565,6 +676,11 @@
 		Start in the <b>Overview</b> tab to find palettes, and select a palette in the other tabs to analyse it in detail.
 		Click on the <span class="ani-btn" aria-hidden="true">ⓘ</span> buttons for explanations.</p>
 	<p>The palettes can also be used directly in R: <code>install.packages("cols4all")</code>.</p>
+	<h4>How well founded are the scores?</h4>
+	<p>Most scores are experimental: they are based on design guidelines and literature, but have not (yet) been empirically validated.
+		Each score has one of these status labels:</p>
+	<ul id="about-status" class="status-legend"></ul>
+	<p><a href="#" data-guide>All scores explained</a></p>
 	<h4>How to cite</h4>
 	<p>Tennekes, M. and Puts, M.J.H. (2023). cols4all: a color palette analysis tool. <i>EuroVis 2023 (Short Papers)</i>.
 		<a href="https://doi.org/10.2312/evs.20231040">doi:10.2312/evs.20231040</a></p>
