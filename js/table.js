@@ -2,6 +2,7 @@
 
 import { isLight, rgbTriple, hclTriple } from "./color.js";
 import { simCVD, palWithRange, sortColors } from "./colorops.js";
+import { scoreRow } from "./score.js";
 
 const isBiv = type => type.startsWith("biv");
 
@@ -108,7 +109,9 @@ function compare(a, b) {
 
 // cols4all:::prep_table()
 // data: <type>.json, s: settings
-export function prepTable(data, s, meta) {
+// ctx: scoring context ({ nd, fp }, see score.js), needed with a manual range:
+// then the scores are recomputed for the colors of that range
+export function prepTable(data, s, meta, ctx = null) {
 	const type = data.type;
 	const key = isBiv(type) ? `${s.n}x${s.m}` : String(s.n);
 	let rows = data.rows[key];
@@ -126,17 +129,21 @@ export function prepTable(data, s, meta) {
 		if (!series.has(p.series)) return false;
 		if (nOnly && p.nmax !== s.n) return false;
 		if (words.length && !words.every(w => r.f.toLowerCase().includes(w))) return false;
-		return passFilters(r, filters, s.include_tritan);
+		return true;
 	}).map(r => {
 		const p = pals[r.f];
-		const x = { ...r, c0: r.c, name: p.name, series: p.series, na: p.na, nmax: p.nmax };
-		// manual range (seq/div) and color sorting (cat/seq), see get_pal_n()
-		if (s.range && p.base) x.c = palWithRange(p, type, s.n, s.range);
+		let x = { ...r, c0: r.c, name: p.name, series: p.series, na: p.na, nmax: p.nmax };
+		// manual range (seq/div), see get_pal_n(): other colors, so other scores
+		if (s.range && p.base) {
+			x.c = palWithRange(p, type, s.n, s.range);
+			if (ctx) x = { ...x, ...scoreRow(x.c, type, s.n, ctx), rescored: true };
+		}
+		// color sorting (cat/seq)
 		if (s.colorsort && s.colorsort !== "orig") x.c = sortColors(x.c, type, s.colorsort);
 		// cbfriendly classification depends on whether tritan is included
-		if (!s.include_tritan && r.cbfriendly_dp !== undefined) x.cbfriendly = r.cbfriendly_dp;
+		if (!s.include_tritan && x.cbfriendly_dp !== undefined) x.cbfriendly = x.cbfriendly_dp;
 		return x;
-	});
+	}).filter(x => passFilters(x, filters, s.include_tritan));
 	if (!rows.length) return null;
 
 	const cols = tableColumns(type, s.show_scores);
@@ -177,6 +184,36 @@ export function iconFor(meta, type, v, value) {
 	else if (v === "cbfriendly" || v.startsWith("cbf_")) k = String(Math.round(value));
 	else k = String(value);
 	return set[k] || null;
+}
+
+// Where each score is shown in the analysis tabs: tab, heading to scroll to, plots to highlight
+const CVD_ALL = ["#cvd-mat-deutan", "#cvd-mat-protan", "#cvd-mat-tritan"];
+const CONTRAST_BG = { tab: "contrast", to: "#cr-head", flash: ["#cr-plot"] };
+const CONTRAST_MAT = { tab: "contrast", to: "#cr-mat-head", flash: ["#cr-matrix"] };
+const HUES = { tab: "hcl", to: "#hcl-hues-head", flash: ["#hcl-hues"] };
+const CL = { tab: "hcl", to: "#hcl-cl-head", flash: ["#hcl-cl"] };
+const FAIR = { tab: "hcl", to: "#hcl-fair-head", flash: ["#hcl-fair"] };
+const SEPAR = { tab: "cvd", to: "#cvd-conf-head", flash: CVD_ALL };
+const cvdRow = cvd => ({ tab: "cvd", to: `#cvd-row-${cvd}`, flash: [`#cvd-mat-${cvd}`] });
+const GOTO = {
+	cbfriendly: SEPAR, min_dist: SEPAR, inter_wing_dist: SEPAR, min_step: SEPAR, tri_ineq: SEPAR,
+	min_dist_overall: SEPAR, min_dist_overall_dp: SEPAR,
+	...Object.fromEntries(["none", "deutan", "protan", "tritan"].flatMap(c => [["cbf_" + c, cvdRow(c)], ["min_dist_" + c, cvdRow(c)]])),
+	fair: FAIR, fairness: FAIR,
+	hues: HUES, ...Object.fromEntries(["H", "HL", "HR", "Hwidth", "Hspread", "HwidthL", "HwidthR"].map(h => [h, HUES])),
+	chroma: CL, Cmax: CL, Crange: CL, Lmid: CL, Lrange: CL,
+	equiluminance: CONTRAST_MAT, CRmin: CONTRAST_MAT,
+	float: { tab: "blues", to: "#blues-head", flash: ["#blues-rings", "#blues-letters"] },
+	Blues: { tab: "blues", to: "#blues-head", flash: ["#blues-rings", "#blues-letters"] },
+	nameable: { tab: "naming", to: "#naming-head", flash: ["#naming-plot"] }
+};
+export const TAB_LABELS = { cvd: "Color Discrimination", hcl: "HCL Analysis", contrast: "Contrast", blues: "3D Blues", naming: "Naming" };
+
+// q: score column; dark: dark mode (the bar chart shows the contrast with the background color)
+export function gotoTarget(q, dark = false) {
+	if (q === "contrastWT" || q === "CRwt") return dark ? CONTRAST_MAT : CONTRAST_BG;
+	if (q === "contrastBK" || q === "CRbk") return dark ? CONTRAST_BG : CONTRAST_MAT;
+	return GOTO[q] || null;
 }
 
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -276,13 +313,18 @@ export function renderTable(p, s, meta) {
 				const des = meta.series[r.series] || "";
 				b += `<td class="series" title="${esc(des)}">${esc(r.series)}</td><td class="name"><span class="mser">${esc(r.series)}</span>${esc(r.name)}</td>`;
 				for (const q of qn) {
+					// a score links to the plot in the analysis tab that shows it
+					const go = gotoTarget(q);
+					const link = (inner, tip) => go
+						? `<button type="button" class="goto" data-goto="${q}" data-i="${i}" title="${esc((tip ? tip + "\n" : "") + "Click to see this in " + TAB_LABELS[go.tab])}">${inner}</button>`
+						: tip ? `<span title="${esc(tip)}">${inner}</span>` : inner;
 					if (ICON_VARS.includes(q)) {
 						const ic = iconFor(meta, type, q, r[q]);
 						const cls = BIG_ICONS.includes(q) ? "sc icon big" : "sc icon";
-						b += ic ? `<td class="${cls}" title="${esc(ic.tooltip || "")}"><span style="${esc(ic.css || "")}">${ic.html}</span></td>` : `<td class="${cls}"></td>`;
+						b += ic ? `<td class="${cls}">${link(`<span style="${esc(ic.css || "")}">${ic.html}</span>`, ic.tooltip || "")}</td>` : `<td class="${cls}"></td>`;
 					} else {
 						const v = r[q];
-						b += `<td class="sc num">${v === null || v === undefined ? "" : esc(v)}</td>`;
+						b += `<td class="sc num">${v === null || v === undefined ? "" : link(esc(v), "")}</td>`;
 					}
 				}
 			} else {

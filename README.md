@@ -46,7 +46,10 @@ It compares all built-in palettes (`data/*.json`) and a few custom palettes made
 - [x] Palette search, and a details panel per palette (click a row)
 - [x] Step-by-step explanations of the analysis plots (ⓘ buttons)
 - [x] Score explanations: click or hover a column heading; "About the scores" lists all scores with their status (descriptive, standard, model-based, experimental), defined in `js/indicators.js`
+- [x] Click a score in the table to open its analysis tab with that palette, scrolled to the plot that shows it
+- [x] Filter options are explained on hover (and on keyboard focus)
 - [x] Background and references (📖 buttons) in the analysis tabs, and for the display temperature simulation
+- [x] Manual range (sequential, diverging): the scores are recomputed in the browser for the colors of that range
 - [x] Text colors meet WCAG AAA (7:1) in all themes (see the comment at the top of `css/style.css`)
 - [x] Phone layout: compact table, collapsible settings
 - [x] Test your own palettes (all types, including bivariate): scored in the browser, stored in the URL

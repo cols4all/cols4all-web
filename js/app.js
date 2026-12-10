@@ -1,4 +1,4 @@
-import { prepTable, renderTable, sortChoices, iconFor, ICON_VARS } from "./table.js";
+import { prepTable, renderTable, sortChoices, iconFor, ICON_VARS, gotoTarget } from "./table.js";
 import { simCVD } from "./colorops.js";
 import { prepareCustom, customRow, CUSTOM_TYPES } from "./score.js";
 import { setupCustom, toURL, fromURL } from "./custom.js";
@@ -9,6 +9,7 @@ import { setupHCL, hclDefaults } from "./tabs/hcl.js";
 import { setupNaming, namingDefaults } from "./tabs/naming.js";
 import { setupCVD, cvdDefaults } from "./tabs/cvd.js";
 import { setupInfo } from "./info.js";
+import { syncDualRanges } from "./dualrange.js";
 import { setupIndicators, openGuide, statusOf, statusPill } from "./indicators.js";
 
 const $ = sel => document.querySelector(sel);
@@ -119,8 +120,8 @@ function writeURL(push = false) {
 	const t = type12();
 	if (t !== "cat") p.set("type", t);
 	if (isBiv()) {
-		if (state.nbiv !== meta.ndef[t]) p.set("n", state.nbiv);
-		if (state.mbiv !== (meta.mdef[t] ?? meta.ndef[t])) p.set("m", state.mbiv);
+		if (state.nbiv !== nbivDef(t)) p.set("n", state.nbiv);
+		if (state.mbiv !== (meta.mdef[t] ?? nbivDef(t))) p.set("m", state.mbiv);
 	} else if (state.n !== defaults.n) p.set("n", state.n);
 	if (state.na) p.set("na", 1);
 	if (state.continuous && ["seq", "div", "cyc"].includes(t)) p.set("cont", 1);
@@ -167,7 +168,7 @@ function readURL() {
 	}
 	if (isBiv()) {
 		const tt = type12();
-		state.nbiv = num("n", 2, 10) ?? meta.ndef[tt];
+		state.nbiv = num("n", 2, 10) ?? nbivDef(tt);
 		state.mbiv = num("m", 2, 7) ?? (meta.mdef[tt] ?? state.nbiv);
 		if (tt === "bivs") state.mbiv = state.nbiv;
 	} else if (p.has("n")) state.n = num("n", 1, 36) ?? defaults.n;
@@ -209,6 +210,10 @@ function readURL() {
 
 // ---------- helpers ----------
 
+// default number of columns of bivariate palettes; sequential x categorical palettes have none
+// (each has its own number of categories): 3, the initial value of the slider in c4a_gui()
+const nbivDef = t => meta.ndef[t] ?? 3;
+
 function filterChoices(type) {
 	const all = Object.entries(meta.filter_labels);
 	return type === "cat" ? all : all.filter(([k]) => ["cbf", "fair", "crW", "crB"].includes(k));
@@ -239,7 +244,7 @@ function buildFilters() {
 	const choices = filterChoices(type12());
 	state.filters = state.filters.filter(f => choices.some(([k]) => k === f));
 	$("#filters").innerHTML = choices.map(([k, l]) =>
-		`<label class="check"><input type="checkbox" value="${k}"${state.filters.includes(k) ? " checked" : ""}> ${l}</label>`).join("");
+		`<label class="check" data-info="f:${k}"><input type="checkbox" value="${k}"${state.filters.includes(k) ? " checked" : ""}> ${l}</label>`).join("");
 }
 
 function buildSort() {
@@ -260,7 +265,7 @@ async function updateSliders(keepBiv = false) {
 	const type = type12();
 	if (isBiv()) {
 		const nmin = type === "bivd" ? 3 : 2, nmax = type === "bivc" ? 10 : 7, step = type === "bivd" ? 2 : 1;
-		const ndef = meta.ndef[type], mdef = meta.mdef[type];
+		const ndef = nbivDef(type), mdef = meta.mdef[type];
 		if (!keepBiv) {
 			state.nbiv = ndef;
 			state.mbiv = mdef ?? ndef;
@@ -306,6 +311,7 @@ function syncControls() {
 	check("auto_range", state.auto_range);
 	$("#range0").value = state.range[0];
 	$("#range1").value = state.range[1];
+	syncDualRanges();
 	updateRange();
 	check("coltemp", state.coltemp);
 	check("cvd", state.cvd);
@@ -407,7 +413,8 @@ async function render() {
 	};
 	const wrap = $("#table-wrap");
 	const anySeries = state.series.length || customPals.some(c => c.type === type);
-	const p = anySeries ? prepTable(data, s, meta) : null;
+	if (s.range) scoreCtx ??= { nd: await loadJSON("naming"), fp: (await loadJSON("hcl")).fairness };
+	const p = anySeries ? prepTable(data, s, meta, s.range ? scoreCtx : null) : null;
 	if (!anySeries) {
 		wrap.innerHTML = `<div class="no-palettes"><b>No palette series selected.</b><ul><li>Select one or more palette series.</li></ul></div>`;
 	} else if (!p) {
@@ -526,7 +533,7 @@ setupInfo();
 setupIndicators(meta, type12);
 
 function renderTab() {
-	TAB_MODULES[tab]?.render();
+	return TAB_MODULES[tab]?.render();
 }
 
 function showTab(name, push = false) {
@@ -535,8 +542,9 @@ function showTab(name, push = false) {
 	scrollTabIntoView();
 	const panel = TABS.includes(name) ? "tab-" + name : "tab-placeholder";
 	$$(".tab-panel").forEach(p => p.classList.toggle("active", p.id === panel));
-	renderTab();
+	const done = renderTab();
 	writeURL(push);
+	return done;
 }
 
 // keep the active tab visible in the (horizontally scrolling) tab bar on phones
@@ -646,8 +654,16 @@ function updateRange(moved) {
 	state.range = [a, b];
 	$("#range-out").textContent = a.toFixed(2) + " – " + b.toFixed(2);
 }
+// While dragging, wait until the slider pauses: the scores are recomputed for
+// the colors of the range, which takes a moment for all palettes
+let rangeTimer;
 for (const id of ["range0", "range1"]) {
-	$("#" + id).addEventListener("input", () => { updateRange(id); render(); });
+	$("#" + id).addEventListener("input", () => {
+		updateRange(id);
+		clearTimeout(rangeTimer);
+		rangeTimer = setTimeout(render, 120);
+	});
+	$("#" + id).addEventListener("change", () => { clearTimeout(rangeTimer); render(); });
 }
 
 function setColtemp(t) {
@@ -737,10 +753,32 @@ $("#table-wrap").addEventListener("click", e => {
 		copyText(current[+a.dataset.i], a.dataset.copy);
 		return;
 	}
+	const go = e.target.closest("button.goto");
+	if (go) { gotoScore(current[+go.dataset.i], go.dataset.goto); return; }
 	const tr = e.target.closest("tbody tr[data-i]");
 	// (not when the user is selecting text, e.g. a hex code)
 	if (tr && !window.getSelection().toString()) showDetail(+tr.dataset.i);
 });
+
+// A score in the table: open the analysis tab with this palette, at the plot that shows the score
+function gotoScore(r, q) {
+	const t = r && gotoTarget(q, state.dark);
+	if (!t) return;
+	selectPalette(r.f, false);
+	// after the tab has been drawn (some plots are computed asynchronously) and laid out
+	Promise.resolve(showTab(t.tab, true)).catch(() => {}).then(() => requestAnimationFrame(() => {
+		const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+		$(t.to)?.scrollIntoView({ block: "start", behavior: reduce ? "auto" : "smooth" });
+		for (const f of t.flash) {
+			const el = $(f);
+			if (!el) continue;
+			el.classList.remove("goto-flash");
+			void el.offsetWidth; // restart the animation
+			el.classList.add("goto-flash");
+			setTimeout(() => el.classList.remove("goto-flash"), 2600);
+		}
+	}));
+}
 
 // ---------- palette details ----------
 

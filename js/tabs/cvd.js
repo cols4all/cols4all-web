@@ -30,8 +30,8 @@ export function setupCVD(ctx) {
 
 	// static layout of the four rows
 	$("#cvd-rows").innerHTML = ROWS.map((r, i) => `
-		${i === 1 ? `<div class="cvd-grid cvd-head"><div><h4>Confusion lines <button type="button" class="ani-btn" data-ani="conf" aria-label="Explanation"></button></h4></div><div><h4>Separability (perceived) <button type="button" class="ani-btn" data-ani="psimi" aria-label="Explanation"></button></h4></div><div></div></div>` : ""}
-		<div class="cvd-label">${r.label}</div>
+		${i === 1 ? `<div class="cvd-grid cvd-head" id="cvd-conf-head"><div><h4>Confusion lines <button type="button" class="ani-btn" data-ani="conf" aria-label="Explanation"></button></h4></div><div><h4>Separability (perceived) <button type="button" class="ani-btn" data-ani="psimi" aria-label="Explanation"></button></h4></div><div></div></div>` : ""}
+		<div class="cvd-label" id="cvd-row-${r.cvd}">${r.label}</div>
 		<div class="cvd-grid">
 			<div class="plot-box" id="cvd-cl-${r.cvd}"></div>
 			<div class="plot-box clickable" id="cvd-mat-${r.cvd}" data-cvd="${r.cvd}"></div>

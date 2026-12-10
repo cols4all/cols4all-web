@@ -94,6 +94,7 @@
 								<input type="range" id="range1" min="0" max="1" step="0.05" value="1" aria-label="Range end">
 							</div>
 							<div class="range-info"><span id="range-left">Left</span><span id="range-right">Right</span></div>
+							<p class="hint range-note">The scores in the table are recomputed for the colors of this range.</p>
 						</div>
 					</div>
 
@@ -105,10 +106,10 @@
 				</div>
 
 				<div class="col">
-					<fieldset>
+					<fieldset id="filter-wrap">
 						<legend>Filter</legend>
 						<div id="filters"></div>
-						<label class="check tritan"><input type="checkbox" id="include_tritan"> Include tritan in colorblind-friendly filter</label>
+						<label class="check tritan" data-info="f:include_tritan"><input type="checkbox" id="include_tritan"> Include tritan in colorblind-friendly filter</label>
 					</fieldset>
 					<fieldset>
 						<legend>Palette series</legend>
@@ -168,7 +169,7 @@
 				<span id="result-count" class="result-count" aria-live="polite"></span>
 				<button type="button" id="reset-filters" hidden>Reset filters</button>
 				<button type="button" id="add-custom" class="add-custom">＋ Test your own palette</button>
-				<span class="hint"><span class="long">Click a palette for details and analysis, or a column heading for what it means</span><span class="short">Tap a palette for details</span></span>
+				<span class="hint"><span class="long">Click a palette for details, a score to see it in the analysis tab, or a column heading for what it means</span><span class="short">Tap a palette for details</span></span>
 			</div>
 
 			<p class="validity-note">
@@ -280,16 +281,16 @@
 				<div id="hcl-space" class="hcl-space"><p class="placeholder">Loading the 3D plot…</p></div>
 			</div>
 
-			<h4>Hue necklace <button type="button" class="ani-btn" data-ani="hue_neck" aria-label="Explanation"></button></h4>
+			<h4 id="hcl-hues-head">Hue necklace <button type="button" class="ani-btn" data-ani="hue_neck" aria-label="Explanation"></button></h4>
 			<div class="plot-box small" id="hcl-hues"></div>
 
 			<div class="two-col">
 				<div>
-					<h4>Chroma-Luminance <button type="button" class="ani-btn" data-ani="cl" aria-label="Explanation"></button></h4>
+					<h4 id="hcl-cl-head">Chroma-Luminance <button type="button" class="ani-btn" data-ani="cl" aria-label="Explanation"></button></h4>
 					<div class="plot-box" id="hcl-cl"></div>
 				</div>
 				<div>
-					<h4>Fairness <span data-status-pill="experimental"></span> <button type="button" class="ani-btn" data-ani="fair" aria-label="Explanation"></button>
+					<h4 id="hcl-fair-head">Fairness <span data-status-pill="experimental"></span> <button type="button" class="ani-btn" data-ani="fair" aria-label="Explanation"></button>
 						<button type="button" class="info-btn" data-info="fair-info" aria-label="Background and references" title="Background and references">&#128214;</button></h4>
 					<div id="fair-info" class="info-box wide" hidden>
 						<p>Fairness: do all colors stand out about equally, so that no category dominates the visualization?
@@ -312,7 +313,7 @@
 				<label class="label" for="naming-pal">Palette</label>
 				<select id="naming-pal" class="pal-select"></select>
 			</div>
-			<h4>Naming table <span data-status-pill="experimental"></span> <button type="button" class="ani-btn" data-ani="naming" aria-label="Explanation"></button>
+			<h4 id="naming-head">Naming table <span data-status-pill="experimental"></span> <button type="button" class="ani-btn" data-ani="naming" aria-label="Explanation"></button>
 				<button type="button" class="info-btn" data-info="naming-info" aria-label="Background and references" title="Background and references">&#128214;</button></h4>
 			<div id="naming-info" class="info-box wide" hidden>
 				<p>Colors that are easy to name are easier to remember and to refer to ("the red line"), which helps to read a chart.
@@ -343,7 +344,7 @@
 			</div>
 			<div class="plot-row">
 				<div>
-					<h4>Chromostereopsis <button type="button" class="ani-btn" data-ani="blues" aria-label="Explanation"></button>
+					<h4 id="blues-head">Chromostereopsis <button type="button" class="ani-btn" data-ani="blues" aria-label="Explanation"></button>
 						<button type="button" class="info-btn" data-info="blues-info" aria-label="Background and references" title="Background and references">&#128214;</button></h4>
 					<div id="blues-info" class="info-box wide" hidden>
 						<p><i>Chromostereopsis</i> is a visual illusion in which colors seem to lie at different depths: typically red seems to come forward and blue to recede,
@@ -386,7 +387,7 @@
 
 			<div class="two-col">
 				<div>
-					<h4><span id="cr-title">Contrast ratios with white (background)</span> <button type="button" class="info-btn" data-info="cr-info" aria-label="Background and references" title="Background and references">&#128214;</button></h4>
+					<h4 id="cr-head"><span id="cr-title">Contrast ratios with white (background)</span> <button type="button" class="info-btn" data-info="cr-info" aria-label="Background and references" title="Background and references">&#128214;</button></h4>
 					<div id="cr-info" class="info-box wide" hidden>
 						<p>The contrast ratio of the Web Content Accessibility Guidelines (WCAG 2) compares the relative luminance <i>L</i> of two colors:
 							(<i>L</i><sub>1</sub> + 0.05) / (<i>L</i><sub>2</sub> + 0.05), with <i>L</i><sub>1</sub> the lighter color.
@@ -410,7 +411,7 @@
 
 			<div class="two-col">
 				<div>
-					<h4>Contrast ratios between colors <button type="button" class="ani-btn" data-ani="cr" aria-label="Explanation"></button>
+					<h4 id="cr-mat-head">Contrast ratios between colors <button type="button" class="ani-btn" data-ani="cr" aria-label="Explanation"></button>
 						<button type="button" class="info-btn" data-info="equi-info" aria-label="Background and references" title="Background and references">&#128214;</button></h4>
 					<div id="equi-info" class="info-box wide" hidden>
 						<p>Colors with (almost) the same luminance are called <i>equiluminant</i>. Even when their hues differ strongly, the border between them is hard to see:

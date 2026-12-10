@@ -152,8 +152,30 @@ const RAW_STATUS = {
 const val = (x, type) => (typeof x === "function" ? x(type) : x);
 const plain = s => String(s || "").replace(/&nbsp;/g, " ").replace(/\n/g, " ");
 
-// { title, status, html } of a column q, or of a group heading "g:<label>"
+// Filters in the menu (key "f:<filter>")
+const FILTERS = {
+	nmax: { status: null, text: `Only palettes that have exactly the chosen number of colors.
+		Otherwise larger palettes are included too, of which the first colors are shown.` },
+	cbf: { status: type => (isCatLike(type) ? "model" : "experimental"),
+		text: type => `Only colorblind-friendly palettes (${isCatLike(type) ? "☺ or ☺☺" : "☺"}): the colors can be told apart by people with
+		red-green color blindness (deutan and protan), and also tritan if "Include tritan" is checked.` },
+	fair: { status: "experimental", text: "Only fair palettes (♡): all colors stand out about equally, so that no color dominates." },
+	crW: { status: "standard", text: `Only palettes of which every color has a contrast ratio of at least 3 with white (🏳),
+		the WCAG minimum for graphics: suited for a white background.` },
+	crB: { status: "standard", text: `Only palettes of which every color has a contrast ratio of at least 3 with black (🏴),
+		the WCAG minimum for graphics: suited for a black background.` },
+	naming: { status: "experimental", text: "Only palettes of which the colors are easy to name (✧): each color has its own common color name." },
+	include_tritan: { status: "model", text: `Also require that the colors can be told apart with tritan (blue-yellow) color blindness.
+		This is rare (about 1 in 10,000 people), so it is not required by default.` }
+};
+
+// { title, status, html } of a column q, a group heading "g:<label>", or a filter "f:<key>"
 export function describe(meta, key, type) {
+	if (key.startsWith("f:")) {
+		const k = key.slice(2), f = FILTERS[k];
+		const title = k === "include_tritan" ? "Include tritan" : meta.filter_labels[k] || k;
+		return f ? { title: "Filter: " + title, status: val(f.status, type), html: val(f.text, type) } : null;
+	}
 	if (key.startsWith("g:")) {
 		const label = key.slice(2);
 		const g = GROUPS[label];
@@ -173,7 +195,7 @@ export function statusOf(meta, key, type) {
 
 // ---------- popover ----------
 
-let pop = null, popBtn = null, pinned = false, hoverTimer = null;
+let pop = null, popBtn = null, pinned = false, hoverTimer = null, typeFn = () => null;
 const HOVER_DELAY = 150; // ms (the native tooltips wait about a second)
 
 function hidePopover() {
@@ -186,7 +208,7 @@ function hidePopover() {
 }
 
 function showPopover(btn, meta, pin) {
-	const type = btn.closest("table")?.dataset.type;
+	const type = btn.closest("table")?.dataset.type || typeFn();
 	const d = describe(meta, btn.dataset.info, type);
 	if (!d) return;
 	if (!pop) {
@@ -217,6 +239,18 @@ function showPopover(btn, meta, pin) {
 	let x = Math.min(Math.max(8, b.left + b.width / 2 - w / 2), window.innerWidth - w - 8);
 	let y = b.bottom + 6;
 	if (y + h > window.innerHeight - 8 && b.top - h - 6 > 8) y = b.top - h - 6;
+	// filters: right of the longest filter text if there is room, so that it does not cover the other filters
+	// (the labels themselves can be much wider than their text)
+	const fs = btn.dataset.info.startsWith("f:") && btn.closest("fieldset");
+	const textRight = fs && Math.max(...[...fs.querySelectorAll("[data-info]")].map(l => {
+		const r = document.createRange();
+		r.selectNodeContents(l);
+		return r.getBoundingClientRect().right;
+	}));
+	if (fs && textRight + 16 + w < window.innerWidth - 8) {
+		x = textRight + 16;
+		y = Math.min(Math.max(8, b.top - 8), window.innerHeight - h - 8);
+	}
 	pop.style.left = x + "px";
 	pop.style.top = y + "px";
 }
@@ -286,6 +320,30 @@ export function openGuide(meta, type) {
 export function setupIndicators(meta, getType) {
 	const wrap = document.getElementById("table-wrap");
 	const fine = window.matchMedia("(hover: hover) and (pointer: fine)");
+	typeFn = getType;
+
+	// filters in the menu: explained on hover, and on keyboard focus of the checkbox
+	// (a click or tap toggles the checkbox, so it does not pin the explanation)
+	const menu = document.getElementById("filter-wrap");
+	menu.addEventListener("mouseover", e => {
+		const lab = e.target.closest("[data-info]");
+		if (!lab || !fine.matches || pinned || popBtn === lab) return;
+		clearTimeout(hoverTimer);
+		hoverTimer = setTimeout(() => showPopover(lab, meta, false), HOVER_DELAY);
+	});
+	menu.addEventListener("mouseout", e => {
+		const lab = e.target.closest("[data-info]");
+		if (!lab || lab.contains(e.relatedTarget) || pinned) return;
+		clearTimeout(hoverTimer);
+		hoverTimer = setTimeout(() => { if (!pinned && !pop?.matches(":hover")) hidePopover(); }, HOVER_DELAY);
+	});
+	menu.addEventListener("focusin", e => {
+		const lab = e.target.closest("[data-info]");
+		if (lab && e.target.matches(":focus-visible")) showPopover(lab, meta, false);
+	});
+	menu.addEventListener("focusout", e => {
+		if (!pinned && e.target.closest("[data-info]") && !pop?.contains(e.relatedTarget)) hidePopover();
+	});
 
 	wrap.addEventListener("click", e => {
 		const btn = e.target.closest("button.hbtn");

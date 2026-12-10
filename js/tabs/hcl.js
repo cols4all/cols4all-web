@@ -1,6 +1,7 @@
 // HCL Analysis tab (c4a_gui's "HCL Analysis" tab)
 
 import { huesSVG, clSVG, fairSVG, hclSpace } from "../plots/hcl.js";
+import { syncDualRanges } from "../dualrange.js";
 
 const $ = sel => document.querySelector(sel);
 
@@ -35,6 +36,7 @@ export function setupHCL(ctx) {
 			a.value = lo; b.value = hi;
 			$(`#hcl-${key}-out`).textContent = `${lo} – ${hi}`;
 		});
+		syncDualRanges();
 		$("#hcl-palcols").checked = s.palcols;
 	}
 
