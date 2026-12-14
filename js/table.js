@@ -193,8 +193,9 @@ const CONTRAST_MAT = { tab: "contrast", to: "#cr-mat-head", flash: ["#cr-matrix"
 const HUES = { tab: "hcl", to: "#hcl-hues-head", flash: ["#hcl-hues"] };
 const CL = { tab: "hcl", to: "#hcl-cl-head", flash: ["#hcl-cl"] };
 const FAIR = { tab: "hcl", to: "#hcl-fair-head", flash: ["#hcl-fair"] };
-const SEPAR = { tab: "cvd", to: "#cvd-conf-head", flash: CVD_ALL };
-const cvdRow = cvd => ({ tab: "cvd", to: `#cvd-row-${cvd}`, flash: [`#cvd-mat-${cvd}`] });
+const SEPAR = { tab: "cvd", to: "#cvd-conf-head", flash: CVD_ALL, worst: ["deutan", "protan", "tritan"] };
+// worst: color vision types of which the least separable pair of colors is selected
+const cvdRow = cvd => ({ tab: "cvd", to: `#cvd-row-${cvd}`, flash: [`#cvd-mat-${cvd}`], worst: [cvd] });
 const GOTO = {
 	cbfriendly: SEPAR, min_dist: SEPAR, inter_wing_dist: SEPAR, min_step: SEPAR, tri_ineq: SEPAR,
 	min_dist_overall: SEPAR, min_dist_overall_dp: SEPAR,

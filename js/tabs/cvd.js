@@ -26,6 +26,7 @@ const ROWS = [
 export function setupCVD(ctx) {
 	const s = ctx.state;
 	let pair = { key: null, id1: 0, id2: 1 };
+	let worstOf = null; // color vision types: select their least separable pair at the next render
 	const hits = {};
 
 	// static layout of the four rows
@@ -120,6 +121,11 @@ export function setupCVD(ctx) {
 			const thickness = s[sizeKey()];
 			current = { pal, mats: Object.fromEntries(ROWS.map(r => [r.cvd, probMatrix(pal, { cvd: r.cvd, thickness, mark: s.mark })])) };
 		}
+		if (worstOf) {
+			const w = worstPair(current.mats, worstOf, sel.na ? pal.length - 1 : pal.length);
+			if (w) { pair.id1 = w[0]; pair.id2 = w[1]; }
+			worstOf = null;
+		}
 		const spec = { ...ctx.meta.matrix.dist, title: "% Discriminable" };
 		for (const r of ROWS) {
 			const mat = matrixSVG(current.mats[r.cvd], simCVD(pal, r.cvd), spec, {
@@ -131,6 +137,23 @@ export function setupCVD(ctx) {
 		await renderExamples();
 	}
 
+	// select the least separable pair of colors (for any of the color vision
+	// types cvds) at the next render, e.g. when coming from a score in the table
+	const focusWorst = cvds => { worstOf = cvds; };
+
 	sync();
-	return { render, sync };
+	return { render, sync, focusWorst };
+}
+
+// The pair of colors [i, j] (i < j, the first n colors: not the color for
+// missing values) with the lowest separability in any of the matrices of cvds
+function worstPair(mats, cvds, n) {
+	let best = null, min = Infinity;
+	for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+		for (const c of cvds) {
+			const v = mats[c]?.[i][j];
+			if (v !== null && v !== undefined && v < min) { min = v; best = [i, j]; }
+		}
+	}
+	return best;
 }

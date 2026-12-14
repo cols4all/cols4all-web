@@ -769,6 +769,11 @@ function gotoScore(r, q) {
 	const t = r && gotoTarget(q, state.dark);
 	if (!t) return;
 	selectPalette(r.f, false);
+	if (t.worst) {
+		// separability (overall, excl. tritan) and colorblind-friendliness without tritan: ignore tritan
+		const dp = q === "min_dist_overall_dp" || (q === "cbfriendly" && !state.include_tritan);
+		cvdTab.focusWorst(dp ? t.worst.filter(c => c !== "tritan") : t.worst);
+	}
 	// after the tab has been drawn (some plots are computed asynchronously) and laid out
 	Promise.resolve(showTab(t.tab, true)).catch(() => {}).then(() => requestAnimationFrame(() => {
 		const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
