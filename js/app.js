@@ -10,6 +10,7 @@ import { setupNaming, namingDefaults } from "./tabs/naming.js";
 import { setupCVD, cvdDefaults } from "./tabs/cvd.js";
 import { setupInfo } from "./info.js";
 import { syncDualRanges } from "./dualrange.js";
+import { expandRows } from "./rows.js";
 import { setupIndicators, openGuide, statusOf, statusPill } from "./indicators.js";
 
 const $ = sel => document.querySelector(sel);
@@ -28,6 +29,9 @@ async function loadJSON(name) {
 		cache[name] = fetch(`data/${name}.json`).then(r => {
 			if (!r.ok) throw new Error(`Could not load data/${name}.json`);
 			return r.json();
+		}).then(d => {
+			if (d.rows && d.palettes) for (const k in d.rows) d.rows[k] = expandRows(d.rows[k]);
+			return d;
 		});
 	}
 	return cache[name];

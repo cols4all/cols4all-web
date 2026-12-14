@@ -75,18 +75,19 @@ rows_for = function(zt, n, m) {
 	if (!nrow(zn)) return(NULL)
 	s = show_attach_scores(zn, include_tritan = TRUE)
 	s_dp = show_attach_scores(zn, include_tritan = FALSE)
-	lapply(seq_len(nrow(s)), function(i) {
-		p = s$palette[[i]]
-		# bivariate: row-major (rows = m, columns = n), as in c4a_table
-		cols = if (is.matrix(p)) as.vector(t(p)) else as.vector(p)
-		sc = lapply(intersect(score_cols, names(s)), function(cn) {
-			v = s[[cn]][i]
-			if (is.numeric(v)) fin(v) else v
-		})
-		names(sc) = intersect(score_cols, names(s))
-		sc$cbfriendly_dp = s_dp$cbfriendly[i]
-		c(list(f = s$fullname[i], c = cols), sc)
-	})
+	# column-wise: one array per field (one element per palette), much smaller
+	# than an object per row; a field that is null for all palettes is a single
+	# null. js/app.js (expandRows) turns this back into an array of row objects.
+	column = function(v) {
+		if (is.numeric(v)) v = fin(v)
+		if (all(is.na(v))) NULL else I(v)
+	}
+	# bivariate: row-major (rows = m, columns = n), as in c4a_table
+	cols = lapply(unname(s$palette), function(p) I(if (is.matrix(p)) as.vector(t(p)) else as.vector(p)))
+	sc = lapply(intersect(score_cols, names(s)), function(cn) column(s[[cn]]))
+	names(sc) = intersect(score_cols, names(s))
+	sc["cbfriendly_dp"] = list(column(s_dp$cbfriendly))
+	c(list(f = I(s$fullname), c = I(cols)), sc)
 }
 
 types = unname(C4A$types)
@@ -201,7 +202,7 @@ fm = t(matrix(get_fairness(df$L, df$C, round = FALSE), nrow = length(dL)))[lengt
 clines = lapply(grDevices::contourLines(z = fm, levels = seq(10, 90, by = 10)), function(cli) {
 	id = round(length(cli$x) * .75)
 	list(level = cli$level, C = round(160 - cli$x * 160, 3), L = round(cli$y * 100, 3),
-		 labC = (1 - cli$x[id]) * 160, labL = cli$y[id] * 100)
+		 labC = round((1 - cli$x[id]) * 160, 3), labL = round(cli$y[id] * 100, 3))
 })
 fC = seq(0, 160, by = .5)
 

@@ -5,6 +5,7 @@
 
 import { readFileSync } from "node:fs";
 import { scoreRow, C4A, prepareCustom, customRow } from "../js/score.js";
+import { expandRows } from "../js/rows.js";
 
 const load = f => JSON.parse(readFileSync(new URL(`../data/${f}.json`, import.meta.url)));
 const ctx = { nd: load("naming"), fp: load("hcl").fairness };
@@ -21,7 +22,8 @@ const fails = {};
 for (const type of ["cat", "seq", "div", "cyc", "bivs", "bivc", "bivd", "bivg"]) {
 	const data = load(type);
 	const biv = type.startsWith("biv");
-	for (const [key, rows] of Object.entries(data.rows)) {
+	for (const [key, cols] of Object.entries(data.rows)) {
+		const rows = expandRows(cols);
 		const [n, m] = key.split("x").map(Number);
 		if (n < C4A.nmin[type]) continue; // no scores in R
 		// bivariate palettes are scored with a fixed number of rows (the other rows show the same scores)
